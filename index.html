@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mutlu Yıllara Canım  ✨</title>
+    <!-- Zarif Serif ve İtalik Yazı Tipi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600;1,700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            /* Görseldeki koyu bordo / mürdüm gece arka planı */
+            background: radial-gradient(circle at 50% 45%, #3d1229 0%, #240918 45%, #12040c 85%, #090105 100%);
+            font-family: 'Playfair Display', 'Lora', serif;
+        }
+
+        /* Arka plan ambient ışıltı katmanı */
+        .ambient-glow {
+            position: fixed;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 75vw;
+            height: 75vw;
+            max-width: 650px;
+            max-height: 650px;
+            background: radial-gradient(circle, rgba(255, 75, 110, 0.14) 0%, rgba(255, 210, 100, 0.08) 40%, rgba(0, 0, 0, 0) 72%);
+            pointer-events: none;
+            z-index: 1;
+            animation: pulseAmbient 4.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulseAmbient {
+            0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+        }
+
+        /* Canvas tam ekran yerleşimi */
+        #sceneCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            cursor: pointer;
+        }
+
+        /* Alt kısımdaki "Mutlu Yıllara Canımm" neon/parlak serif metin */
+        .greeting-wrapper {
+            position: fixed;
+            bottom: clamp(4.5%, 7vh, 10%);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            text-align: center;
+            z-index: 5;
+            pointer-events: none;
+            animation: floatText 3.8s ease-in-out infinite alternate;
+        }
+
+        .greeting-text {
+            font-family: 'Playfair Display', 'Lora', Georgia, serif;
+            font-style: italic;
+            font-weight: 700;
+            font-size: clamp(1.9rem, 5.2vw, 3.6rem);
+            letter-spacing: 0.02em;
+            /* Görseldeki krem-sarı-beyaz sıcak ton geçişi */
+            background: linear-gradient(180deg, #ffffff 15%, #fff6cc 55%, #ffe082 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            /* Sıcak altın-turuncu neon parlama efekti */
+            filter: drop-shadow(0 0 8px rgba(255, 244, 190, 0.95))
+                    drop-shadow(0 0 18px rgba(255, 195, 75, 0.75))
+                    drop-shadow(0 0 32px rgba(255, 130, 50, 0.45));
+            line-height: 1.25;
+        }
+
+        @keyframes floatText {
+            0% {
+                transform: translateX(-50%) translateY(0px) scale(0.99);
+                filter: brightness(0.98);
+            }
+            100% {
+                transform: translateX(-50%) translateY(-5px) scale(1.015);
+                filter: brightness(1.08);
+            }
+        }
+
+        /* İnce alt ipucu (ilk dokunuştan sonra yumuşakça kaybolur) */
+        .tap-hint {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 235, 200, 0.55);
+            font-family: 'Lora', serif;
+            font-style: italic;
+            font-size: clamp(0.75rem, 2vw, 0.9rem);
+            letter-spacing: 0.05em;
+            z-index: 5;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            text-shadow: 0 0 10px rgba(255, 200, 120, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Yumuşak Arka Plan Işıltısı -->
+    <div class="ambient-glow"></div>
+
+    <!-- İnce Etkileşim İpucu -->
+    <div id="tapHint" class="tap-hint">✨ Parıltı saçmak için ekrana dokun ✨</div>
+
+    <!-- Ana Animasyon ve Kokina Buketi Canvas'ı -->
+    <canvas id="sceneCanvas"></canvas>
+
+    <!-- Alt Kısımdaki Işıltılı Yazı -->
+    <div class="greeting-wrapper">
+        <h1 class="greeting-text">Mutlu Yıllara Canımm</h1>
+    </div>
+
+    <script>
+        /**
+         * Işıltılı Kokina Buketi & Yıldızlı Gece Animasyonu
+         * Görseldeki estetikle birebir uyumlu: parlak yeşil yapraklar,
+         * kırmızı yemiş salkımları, altın sarısı parlayan kurdele ve 4 köşeli yıldız parıltıları.
+         */
+
+        const canvas = document.getElementById('sceneCanvas');
+        const ctx = canvas.getContext('2d');
+        const tapHint = document.getElementById('tapHint');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Yıldızlar, arka plan toz parçacıkları ve tıklama kıvılcımları
+        let bgStars = [];
+        let floatingDust = [];
+        let burstSparkles = [];
+        let bouquetSparkles = [];
+
+        // Zaman ve etkileşim değişkenleri
+        let time = 0;
+        let pointerX = 0;
+        let pointerY = 0;
+        let targetTiltX = 0;
+        let currentTiltX = 0;
+        let hintDismissed = false;
+
+        // Canvas boyutlandırma (Responsive)
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            initParticles();
+        }
+
+        // Arka plan 4 köşeli parlayan yıldızlar ve yüzen toz zerreciklerini oluştur
+        function initParticles() {
+            bgStars = [];
+            floatingDust = [];
+            bouquetSparkles = [];
+
+            const starCount = Math.min(Math.floor((width * height) / 14000), 85);
+            for (let i = 0; i < starCount; i++) {
+                bgStars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: 2.2 + Math.random() * 5.2,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.015 + Math.random() * 0.025,
+                    isFourPoint: Math.random() > 0.35,
+                    tint: Math.random() > 0.3 ? '#fff9e6' : '#ffd6e0'
+                });
+            }
+
+            const dustCount = Math.min(Math.floor((width * height) / 18000), 60);
+            for (let i = 0; i < dustCount; i++) {
+                floatingDust.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: 0.8 + Math.random() * 1.8,
+                    vx: (Math.random() - 0.5) * 0.25,
+                    vy: -0.15 - Math.random() * 0.35,
+                    alpha: 0.2 + Math.random() * 0.6,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Kokina buketinin üzerindeki doğal parıltı noktaları (yerel buket koordinatlarında)
+            const localSparkleCoords = [
+                { x: -12, y: -235, s: 7.5 },
+                { x: 28, y: -215, s: 6.5 },
+                { x: 92, y: -175, s: 8.0 },
+                { x: 138, y: -135, s: 6.0 },
+                { x: 75, y: -125, s: 7.0 },
+                { x: -85, y: -165, s: 6.5 },
+                { x: -125, y: -115, s: 8.5 },
+                { x: -65, y: -62, s: 7.5 },
+                { x: -22, y: -135, s: 6.0 },
+                { x: 115, y: -88, s: 6.8 },
+                { x: 0, y: -18, s: 9.0 },
+                { x: -45, y: -205, s: 5.5 },
+                { x: 55, y: -190, s: 6.2 }
+            ];
+
+            localSparkleCoords.forEach((pt, idx) => {
+                bouquetSparkles.push({
+                    lx: pt.x,
+                    ly: pt.y,
+                    maxSize: pt.s,
+                    phase: idx * 0.9,
+                    speed: 0.04 + (idx % 4) * 0.012
+                });
+            });
+        }
+
+        // 4 Köşeli Parlayan Yıldız Çizim Fonksiyonu (Görseldeki ikonik parıltı şekli)
+        function drawFourPointStar(x, y, radius, alpha, color = '#ffffff', glowColor = 'rgba(255, 240, 190, 0.9)') {
+            if (alpha <= 0.01 || radius <= 0.1) return;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+            // Merkez yumuşak hale
+            const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.4);
+            grad.addColorStop(0, color);
+            grad.addColorStop(0.35, glowColor);
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4 sivri ışın
+            const inner = radius * 0.16;
+            ctx.fillStyle = color;
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = radius * 1.2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -radius);
+            ctx.quadraticCurveTo(inner, -inner, radius, 0);
+            ctx.quadraticCurveTo(inner, inner, 0, radius);
+            ctx.quadraticCurveTo(-inner, inner, -radius, 0);
+            ctx.quadraticCurveTo(-inner, -inner, 0, -radius);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Tek Bir Kokina Yaprağı Çizimi (Parlak yeşil, sivri uçlu, orta damarlı)
+        function drawKokinaLeaf(x, y, angle, length, width, shade = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            // Yaprakların kendi dışına yayılan yumuşak zümrüt-yeşil ışıltısı
+            ctx.shadowColor = 'rgba(46, 255, 145, 0.42)';
+            ctx.shadowBlur = 14;
+
+            const leafGrad = ctx.createLinearGradient(0, 0, 0, -length);
+            if (shade === 0) {
+                leafGrad.addColorStop(0, '#0b7a43');
+                leafGrad.addColorStop(0.55, '#19c96c');
+                leafGrad.addColorStop(1, '#5effa8');
+            } else {
+                leafGrad.addColorStop(0, '#075e33');
+                leafGrad.addColorStop(0.55, '#11a858');
+                leafGrad.addColorStop(1, '#3de88d');
+            }
+
+            ctx.fillStyle = leafGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-width, -length * 0.28, -width * 0.85, -length * 0.75, 0, -length);
+            ctx.bezierCurveTo(width * 0.85, -length * 0.75, width, -length * 0.28, 0, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // İnce açık yeşil orta damar çizgisi
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(180, 255, 215, 0.45)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(0, -2);
+            ctx.lineTo(0, -length * 0.82);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Parlak Kırmızı Kokina Yemişi (Tek Tanecik - 3D Parlama ve Beyaz Işık Yansıması)
+        function drawSingleBerry(x, y, r) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Kırmızı sıcak dış parlama
+            ctx.shadowColor = 'rgba(255, 55, 75, 0.75)';
+            ctx.shadowBlur = 12;
+
+            // Ana küre gradyanı
+            const berryGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+            berryGrad.addColorStop(0, '#ff8a96');
+            berryGrad.addColorStop(0.35, '#f02638');
+            berryGrad.addColorStop(0.8, '#b80d1e');
+            berryGrad.addColorStop(1, '#780410');
+
+            ctx.fillStyle = berryGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Parlak beyaz cam/boncuk yansıması (görseldeki karakteristik beyaz noktalar)
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = '#ffffff';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.32, -r * 0.32, r * 0.28, r * 0.2, -Math.PI / 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // İkinci küçük alt yansıma
+            ctx.fillStyle = 'rgba(255, 210, 215, 0.5)';
+            ctx.beginPath();
+            ctx.arc(r * 0.28, r * 0.32, r * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Kokina Yemiş Salkımı (Birden fazla yemişin doğal kümelenmesi)
+        function drawBerryCluster(cx, cy, berries) {
+            berries.forEach(b => {
+                drawSingleBerry(cx + b.dx, cy + b.dy, b.r);
+            });
+        }
+
+        // Parlayan Altın Sarısı Kurdele / Fiyonk (Görseldeki en parlak odak noktası)
+        function drawGoldenRibbon(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Kurdelenin yoğun altın-beyaz ışık halesi
+            const halo = ctx.createRadialGradient(0, 5, 5, 0, 5, 115);
+            halo.addColorStop(0, 'rgba(255, 252, 210, 0.85)');
+            halo.addColorStop(0.4, 'rgba(255, 225, 115, 0.42)');
+            halo.addColorStop(1, 'rgba(255, 190, 60, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(0, 5, 115, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowColor = 'rgba(255, 240, 140, 0.95)';
+            ctx.shadowBlur = 24;
+
+            // Alt sarkan iki kurdele ucu
+            const tailGrad = ctx.createLinearGradient(0, 0, 0, 105);
+            tailGrad.addColorStop(0, '#fffce0');
+            tailGrad.addColorStop(0.5, '#ffeb85');
+            tailGrad.addColorStop(1, '#ffd24c');
+
+            ctx.fillStyle = tailGrad;
+
+            // Sol sarkan uç
+            ctx.beginPath();
+            ctx.moveTo(-4, 4);
+            ctx.quadraticCurveTo(-24, 52, -46, 98);
+            ctx.lineTo(-24, 92);
+            ctx.quadraticCurveTo(-10, 52, 2, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sağ sarkan uç
+            ctx.beginPath();
+            ctx.moveTo(4, 4);
+            ctx.quadraticCurveTo(24, 52, 46, 98);
+            ctx.lineTo(24, 92);
+            ctx.quadraticCurveTo(10, 52, -2, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Fiyonk kanatları için parlak krem-altın gradyan
+            const bowGrad = ctx.createRadialGradient(0, -4, 4, 0, -4, 72);
+            bowGrad.addColorStop(0, '#ffffff');
+            bowGrad.addColorStop(0.35, '#fff9c4');
+            bowGrad.addColorStop(0.85, '#ffe57f');
+            bowGrad.addColorStop(1, '#ffd54f');
+
+            ctx.fillStyle = bowGrad;
+
+            // Sol Fiyonk Kanadı
+            ctx.beginPath();
+            ctx.moveTo(-4, -2);
+            ctx.bezierCurveTo(-36, -34, -74, -22, -68, 6);
+            ctx.bezierCurveTo(-64, 28, -28, 24, -4, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sağ Fiyonk Kanadı
+            ctx.beginPath();
+            ctx.moveTo(4, -2);
+            ctx.bezierCurveTo(36, -34, 74, -22, 68, 6);
+            ctx.bezierCurveTo(64, 28, 28, 24, 4, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Fiyonk kanatlarının iç kıvrım gölgesi (derinlik için)
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(235, 185, 50, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.quadraticCurveTo(-36, -6, -52, 2);
+            ctx.moveTo(10, 0);
+            ctx.quadraticCurveTo(36, -6, 52, 2);
+            ctx.stroke();
+
+            // Orta Düğüm
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 16;
+            ctx.fillStyle = '#fffde7';
+            ctx.beginPath();
+            ctx.roundRect(-11, -10, 22, 20, 8);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Tüm Kokina Buketini Çizen Ana Fonksiyon
+        function drawKokinaBouquet(centerX, centerY, scale, swayAngle) {
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.scale(scale, scale);
+            // Fiyonk düğümü merkez alınarak hafifçe sallanma
+            ctx.rotate(swayAngle);
+
+            // 1. Buket Sapları (Fiyongun üstünde ve altında görünen ince yeşil/altın saplar)
+            ctx.save();
+            ctx.strokeStyle = '#1b8a4b';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            const stems = [
+                { topX: -65, topY: -135, botX: 14, botY: 48 },
+                { topX: -32, topY: -185, botX: 6, botY: 54 },
+                { topX: 0, topY: -205, botX: 0, botY: 58 },
+                { topX: 38, topY: -175, botX: -8, botY: 52 },
+                { topX: 72, topY: -130, botX: -15, botY: 46 }
+            ];
+            stems.forEach(s => {
+                ctx.beginPath();
+                ctx.moveTo(s.botX, s.botY);
+                ctx.quadraticCurveTo(s.topX * 0.25, -45, s.topX, s.topY);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 2. Arka Katman Kokina Yaprakları (Daha koyu ve derin yeşil)
+            const backLeaves = [
+                { x: -18, y: -35, a: -1.18, l: 115, w: 26 },
+                { x: -24, y: -65, a: -0.92, l: 120, w: 27 },
+                { x: -15, y: -105, a: -0.62, l: 115, w: 25 },
+                { x: -5, y: -135, a: -0.25, l: 112, w: 24 },
+                { x: 12, y: -130, a: 0.24, l: 115, w: 25 },
+                { x: 25, y: -100, a: 0.65, l: 120, w: 27 },
+                { x: 28, y: -62, a: 0.96, l: 118, w: 26 },
+                { x: 20, y: -32, a: 1.22, l: 110, w: 25 },
+                { x: -45, y: -85, a: -1.05, l: 98, w: 22 },
+                { x: 48, y: -82, a: 1.08, l: 100, w: 22 }
+            ];
+            backLeaves.forEach(lf => drawKokinaLeaf(lf.x, lf.y, lf.a, lf.l, lf.w, 1));
+
+            // 3. Ön ve Orta Katman Parlak Yeşil Yapraklar
+            const frontLeaves = [
+                { x: -12, y: -22, a: -1.32, l: 105, w: 25 },
+                { x: -20, y: -48, a: -0.82, l: 108, w: 26 },
+                { x: -38, y: -95, a: -0.75, l: 95, w: 23 },
+                { x: -12, y: -92, a: -0.35, l: 102, w: 24 },
+                { x: 0, y: -125, a: -0.05, l: 105, w: 23 },
+                { x: 18, y: -115, a: 0.42, l: 98, w: 23 },
+                { x: 36, y: -82, a: 0.78, l: 104, w: 25 },
+                { x: 18, y: -45, a: 0.88, l: 106, w: 25 },
+                { x: 14, y: -20, a: 1.35, l: 102, w: 24 },
+                { x: -55, y: -55, a: -1.15, l: 88, w: 21 },
+                { x: 58, y: -50, a: 1.15, l: 90, w: 21 },
+                { x: -6, y: -58, a: -0.15, l: 88, w: 22 },
+                { x: 10, y: -55, a: 0.25, l: 86, w: 22 }
+            ];
+            frontLeaves.forEach(lf => drawKokinaLeaf(lf.x, lf.y, lf.a, lf.l, lf.w, 0));
+
+            // 4. Kırmızı Kokina Yemiş Salkımları (Görseldeki dizilimle uyumlu)
+            // En üst tepe salkımı
+            drawBerryCluster(-10, -218, [
+                { dx: 0, dy: -12, r: 9.5 },
+                { dx: -11, dy: -2, r: 9 },
+                { dx: 8, dy: -3, r: 9.5 },
+                { dx: -4, dy: 9, r: 9.5 },
+                { dx: 11, dy: 8, r: 8.5 }
+            ]);
+
+            // Üst sağ-orta dikey salkım
+            drawBerryCluster(28, -198, [
+                { dx: 0, dy: -12, r: 8.5 },
+                { dx: -7, dy: -1, r: 9 },
+                { dx: 6, dy: 1, r: 8.5 },
+                { dx: -3, dy: 11, r: 8.5 }
+            ]);
+
+            // Sol üst salkım
+            drawBerryCluster(-65, -155, [
+                { dx: -2, dy: -10, r: 8.5 },
+                { dx: -10, dy: 1, r: 8.5 },
+                { dx: 6, dy: 0, r: 8.5 },
+                { dx: -2, dy: 10, r: 8 }
+            ]);
+
+            // Orta-sol salkım
+            drawBerryCluster(-20, -142, [
+                { dx: -6, dy: -6, r: 8.5 },
+                { dx: 7, dy: -5, r: 8.5 },
+                { dx: -9, dy: 6, r: 8.5 },
+                { dx: 3, dy: 7, r: 9 }
+            ]);
+
+            // Sağ üst yoğun salkım
+            drawBerryCluster(86, -172, [
+                { dx: -12, dy: -8, r: 9 },
+                { dx: 2, dy: -10, r: 9.5 },
+                { dx: 14, dy: -3, r: 9 },
+                { dx: -14, dy: 4, r: 8.5 },
+                { dx: 0, dy: 3, r: 9.5 },
+                { dx: 12, dy: 8, r: 8.5 }
+            ]);
+
+            // Sol dış büyük salkım
+            drawBerryCluster(-92, -98, [
+                { dx: -4, dy: -12, r: 8.5 },
+                { dx: -13, dy: -1, r: 9 },
+                { dx: 2, dy: -1, r: 9 },
+                { dx: -12, dy: 11, r: 8.5 },
+                { dx: 1, dy: 11, r: 9 },
+                { dx: 11, dy: 4, r: 8 }
+            ]);
+
+            // Merkez küçük tekli/ikili yemişler
+            drawBerryCluster(-5, -92, [
+                { dx: -12, dy: 2, r: 7.5 },
+                { dx: 10, dy: 6, r: 7.5 }
+            ]);
+
+            // Orta-sağ salkım
+            drawBerryCluster(68, -118, [
+                { dx: -2, dy: -11, r: 8.5 },
+                { dx: -11, dy: 0, r: 9 },
+                { dx: 5, dy: -1, r: 9 },
+                { dx: -9, dy: 12, r: 8.5 },
+                { dx: 4, dy: 11, r: 8.5 }
+            ]);
+
+            // Sağ orta-üst salkım
+            drawBerryCluster(112, -135, [
+                { dx: -4, dy: -9, r: 8 },
+                { dx: 7, dy: -6, r: 8.5 },
+                { dx: -8, dy: 3, r: 8.5 },
+                { dx: 4, dy: 5, r: 8.5 },
+                { dx: -2, dy: 14, r: 8 }
+            ]);
+
+            // En sağ dış salkım
+            drawBerryCluster(138, -96, [
+                { dx: -6, dy: -10, r: 8.5 },
+                { dx: 6, dy: -7, r: 8.5 },
+                { dx: -8, dy: 2, r: 9 },
+                { dx: 5, dy: 4, r: 9 },
+                { dx: -4, dy: 13, r: 8.5 }
+            ]);
+
+            // Alt sol salkım (fiyongun sol üstünde)
+            drawBerryCluster(-54, -56, [
+                { dx: -3, dy: -9, r: 7.8 },
+                { dx: -6, dy: 3, r: 8.2 },
+                { dx: 8, dy: 4, r: 7.8 }
+            ]);
+
+            // Alt sağ ikili yemiş
+            drawBerryCluster(92, -78, [
+                { dx: -2, dy: -6, r: 7.8 },
+                { dx: -2, dy: 8, r: 7.8 }
+            ]);
+
+            // 5. En Önde Parlayan Altın Sarısı Kurdele / Fiyonk
+            drawGoldenRibbon(0, 0);
+
+            // 6. Buket Üzerindeki Canlı 4 Köşeli Parıltılar
+            bouquetSparkles.forEach(sp => {
+                const twinkle = (Math.sin(time * sp.speed * 60 + sp.phase) + 1) * 0.5;
+                const currentSize = sp.maxSize * (0.25 + twinkle * 0.85);
+                const alpha = 0.25 + twinkle * 0.75;
+                drawFourPointStar(sp.lx, sp.ly, currentSize, alpha, '#ffffff', 'rgba(255, 245, 180, 0.95)');
+            });
+
+            ctx.restore();
+        }
+
+        // Tıklama veya dokunma ile kutlama kıvılcımları fırlat
+        function spawnBurst(x, y) {
+            if (!hintDismissed && tapHint) {
+                hintDismissed = true;
+                tapHint.style.opacity = '0';
+            }
+
+            const count = 18;
+            const colors = ['#ffffff', '#fff5b8', '#ffd54f', '#ff8a96'];
+
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const speed = 1.4 + Math.random() * 3.8;
+                burstSparkles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 0.8,
+                    size: 3.5 + Math.random() * 6.5,
+                    alpha: 1,
+                    decay: 0.015 + Math.random() * 0.015,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
+            }
+        }
+
+        // Fare ve dokunmatik etkileşim olayları
+        window.addEventListener('pointerdown', (e) => {
+            spawnBurst(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            const normX = (e.clientX / width) - 0.5;
+            targetTiltX = normX * 0.09; // Fare hareketine göre buketin nazikçe eğilmesi
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Ana Animasyon Döngüsü
+        function animate() {
+            time += 0.016;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Arka Plan 4 Köşeli Yıldızlar ve Noktalar
+            bgStars.forEach(star => {
+                const twinkle = (Math.sin(time * star.speed * 60 + star.phase) + 1) * 0.5;
+                const alpha = 0.18 + twinkle * 0.82;
+                const size = star.size * (0.6 + twinkle * 0.55);
+
+                if (star.isFourPoint) {
+                    drawFourPointStar(star.x, star.y, size, alpha, star.tint, 'rgba(255, 225, 190, 0.7)');
+                } else {
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = star.tint;
+                    ctx.shadowColor = '#ffffff';
+                    ctx.shadowBlur = 6;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, size * 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+
+            // 2. Yukarı Süzülen Altın Toz Zerrecikleri
+            floatingDust.forEach(p => {
+                p.x += p.vx + Math.sin(time + p.phase) * 0.15;
+                p.y += p.vy;
+
+                if (p.y < -10) {
+                    p.y = height + 10;
+                    p.x = Math.random() * width;
+                }
+                if (p.x < -10) p.x = width + 10;
+                if (p.x > width + 10) p.x = -10;
+
+                const pulse = (Math.sin(time * 2 + p.phase) + 1) * 0.5;
+                ctx.save();
+                ctx.globalAlpha = p.alpha * (0.4 + pulse * 0.6);
+                ctx.fillStyle = '#ffe9a6';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 3. Kokina Buketinin Konumu, Ölçeği ve Hafif Sallanması
+            currentTiltX += (targetTiltX - currentTiltX) * 0.06;
+            const gentleSway = Math.sin(time * 1.35) * 0.032 + currentTiltX;
+
+            // Ekran boyutuna göre ideal buket ölçeği (hem mobil hem masaüstü için dengeli)
+            const baseScale = Math.min(width / 430, height / 520, 1.38);
+            const finalScale = Math.max(baseScale, 0.62);
+
+            // Fiyongun merkez konumu (yazının hemen üstünde dengeli konum)
+            const bouquetX = width * 0.5;
+            const bouquetY = height * 0.57;
+
+            drawKokinaBouquet(bouquetX, bouquetY, finalScale, gentleSway);
+
+            // 4. Tıklama/Dokunma Kıvılcımları
+            for (let i = burstSparkles.length - 1; i >= 0; i--) {
+                const sp = burstSparkles[i];
+                sp.x += sp.vx;
+                sp.y += sp.vy;
+                sp.vy += 0.035; // Hafif yerçekimi
+                sp.vx *= 0.98;
+                sp.alpha -= sp.decay;
+
+                if (sp.alpha <= 0) {
+                    burstSparkles.splice(i, 1);
+                } else {
+                    drawFourPointStar(sp.x, sp.y, sp.size, sp.alpha, sp.color, 'rgba(255, 220, 130, 0.85)');
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Sayfa yüklendiğinde başlat
+        window.onload = function () {
+            resizeCanvas();
+            animate();
+        };
+    </script>
+</body>
+</html>
